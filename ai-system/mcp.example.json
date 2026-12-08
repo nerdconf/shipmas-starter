@@ -1,0 +1,11 @@
+{
+  "_comment": "Connect your coding agent to the Merry Shipmas Builder MCP. Copy your builder token from https://app.merryshipmas.com once launch opens.",
+  "mcpServers": {
+    "merry-shipmas": {
+      "url": "https://app.merryshipmas.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MS_BUILDER_MCP_TOKEN}"
+      }
+    }
+  }
+}

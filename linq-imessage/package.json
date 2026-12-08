@@ -1,0 +1,14 @@
+{
+  "name": "shipmas-linq-imessage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "check": "node --check api/index.mjs && node --check src/server.mjs && node --check src/handler.mjs && node --check src/linq.mjs && node --check src/llm.mjs && node --check src/ms-ingest.mjs && node --check src/store.mjs && node --check src/page.mjs && node --check test/smoke.test.mjs",
+    "test": "node test/smoke.test.mjs"
+  }
+}
