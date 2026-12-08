@@ -1,12 +1,12 @@
 """
-Day-1 Agentverse registration helper.
-Prints your agent1q... address, @handle deep link, and readiness checks
-so you register on Saturday and avoid the 8-24 hour ASI:One indexing lag.
+Agentverse registration helper.
+Prints your agent1q... address, @handle link, and readiness checks.
 """
 
 from __future__ import annotations
 
 import os
+from urllib.parse import quote
 
 try:
     from dotenv import load_dotenv
@@ -35,11 +35,11 @@ def main() -> None:
     ingest_key = os.getenv("MS_INGEST_KEY", "").strip()
     model_id = (os.getenv("NEBIUS_MODEL_ID", "") or os.getenv("NEBIUS_MODEL", "")).strip()
 
-    print("=== Fetch.ai Day-1 Registration Card ===")
+    print("=== Fetch.ai Registration Card ===")
     print(f"Agent name:         {os.getenv('AGENT_NAME', 'shipmas-specialist')}")
     print(f"Agentverse address: {address}")
     print(f"ASI:One handle:     @{handle}")
-    print(f"Direct deep link:   https://asi1.ai/agent/{handle}")
+    print(f"Direct link:        https://asi1.ai/ai/{quote(handle, safe='')}")
     print(f"Nebius model ID:    {model_id or 'MISSING (set NEBIUS_MODEL_ID)'}")
     print(f"Shipmas telemetry:  {'READY' if (project_id and ingest_key) else 'MISSING MS_PROJECT_ID / MS_INGEST_KEY'}")
     print("")

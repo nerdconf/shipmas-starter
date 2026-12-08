@@ -1,18 +1,16 @@
-# Day-1 AI Operating System (`ai-system/`)
+# AI System (`ai-system/`)
 
-Copy these files into the root of your project on Day 1 so your coding agent (Cursor, Claude Code, Codex, or Shelled AI) has crisp context all week and your project stays maintainable after Sun 20 Dec.
+Use these templates to give your coding agent context about your project. See [Merry Shipmas](https://app.merryshipmas.com) for current rules and dates.
 
-## Files
+- [`PLAN.md`](./PLAN.md): Describe the project and its next milestone.
+- [`AGENTS.md`](./AGENTS.md): Give your coding agent guidance for working in your repository.
+- [`SHIP-LOG.md`](./SHIP-LOG.md): Record what you shipped and how you verified it.
+- [`mcp.example.json`](./mcp.example.json): Connect to the Merry Shipmas Builder MCP.
 
-- [`PLAN.md`](./PLAN.md): 7-day ship roadmap from Day-1 live URL to post-hackathon milestone.
-- [`AGENTS.md`](./AGENTS.md): Ground rules for AI coding agents working in your repo (no login walls, sub-15s reply SLA, PII scrubbing, automated verification).
-- [`SHIP-LOG.md`](./SHIP-LOG.md): Versioned changelog that doubles as your Merry Shipmas 2/2/1 iteration proof.
-- [`mcp.example.json`](./mcp.example.json): Placeholder configuration to connect the Merry Shipmas Builder MCP inside your IDE or agent host.
-
-## 60-second setup
+Copy the templates to the root of your project:
 
 ```bash
 cp ai-system/PLAN.md ai-system/AGENTS.md ai-system/SHIP-LOG.md ./
 ```
 
-Fill in the bracketed fields in `PLAN.md` before writing your first feature. Update `SHIP-LOG.md` every time you push a user-facing change.
+Copy the `merry-shipmas` entry into your MCP client's configuration. Use a client that supports OAuth and follow its sign-in prompt.

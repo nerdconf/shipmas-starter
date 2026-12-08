@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
 import threading
 import time
 import unittest
+from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest.mock import patch
 
 import agent
 import fetch_users_ping
@@ -34,6 +37,7 @@ class _MockServer:
                         {
                             "ingest_key": self.headers.get("X-MS-Ingest-Key"),
                             "body": body,
+                            "raw": raw,
                         }
                     )
                     self.send_response(200)
@@ -86,9 +90,9 @@ class FetchAgentSmokeTests(unittest.TestCase):
         os.environ["NEBIUS_BASE_URL"] = f"{self.mock.base_url}/v1"
         os.environ["NEBIUS_MODEL_ID"] = "meta-llama/Meta-Llama-3.1-8B-Instruct"
 
-        fetch_users_ping.MS_USERS_ENDPOINT = f"{self.mock.base_url}/api/v1/public/users"
-        fetch_users_ping.MS_PROJECT_ID = "proj_fetch_smoke"
-        fetch_users_ping.MS_INGEST_KEY = "ingest_secret_fetch"
+        os.environ["MS_USERS_ENDPOINT"] = f"{self.mock.base_url}/api/v1/public/users"
+        os.environ["MS_PROJECT_ID"] = "proj_fetch_smoke"
+        os.environ["MS_INGEST_KEY"] = "test-ingest-key"
 
     def tearDown(self) -> None:
         self.mock.close()
@@ -96,29 +100,30 @@ class FetchAgentSmokeTests(unittest.TestCase):
         os.environ.update(self._orig_env)
 
     def test_end_to_end_query_and_telemetry(self) -> None:
-        async def run():
-            reply = await agent.handle_user_query(
+        sender = "agent1qtestuser0001"
+        # asyncio.run waits for the telemetry executor during shutdown.
+        reply = asyncio.run(
+            agent.handle_user_query(
                 "Find direct flights from SFO to LHR tomorrow",
-                sender="agent1qtestuser0001",
+                sender=sender,
                 sla_seconds=5.0,
             )
-            await asyncio.sleep(0.1)
-            return reply
-
-        reply = asyncio.run(run())
+        )
         self.assertIn("### Specialist Result", reply)
         self.assertIn("Found 2 direct flights", reply)
         self.assertIn("meta-llama/Meta-Llama-3.1-8B-Instruct", reply)
         self.assertIn("status: completed", reply)
 
         self.assertEqual(len(self.mock.ingest_calls), 1)
-        self.assertEqual(self.mock.ingest_calls[0]["ingest_key"], "ingest_secret_fetch")
+        ping = self.mock.ingest_calls[0]
+        self.assertNotIn(sender, ping["raw"])
+        self.assertEqual(ping["ingest_key"], "test-ingest-key")
         self.assertEqual(
-            self.mock.ingest_calls[0]["body"],
+            ping["body"],
             {
                 "project_id": "proj_fetch_smoke",
                 "channel": "fetch",
-                "person_id": "agent1qtestuser0001",
+                "hashed_person_id": "u_a0eb0eec4d4e80f19fc410b5",
             },
         )
         self.assertEqual(len(self.mock.llm_calls), 1)
@@ -148,8 +153,20 @@ class FetchAgentSmokeTests(unittest.TestCase):
         self.assertIn("status: fallback_timeout", reply)
 
     def test_telemetry_never_raises_on_network_failure(self) -> None:
-        fetch_users_ping.MS_USERS_ENDPOINT = "http://127.0.0.1:1/unreachable"
-        fetch_users_ping._post_ping("agent1qunreachable")
+        with patch("urllib.request.urlopen", side_effect=OSError("unreachable")) as request:
+            fetch_users_ping._post_ping("agent1qunreachable")
+        request.assert_called_once()
+
+    def test_local_test_cli_does_not_track(self) -> None:
+        output = io.StringIO()
+        with (
+            patch("sys.argv", ["agent.py", "--local-test", "Find direct flights"]),
+            redirect_stdout(output),
+        ):
+            agent.main()
+        self.assertIn("status: completed", output.getvalue())
+        self.assertEqual(len(self.mock.llm_calls), 1)
+        self.assertEqual(self.mock.ingest_calls, [])
 
 
 if __name__ == "__main__":

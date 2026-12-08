@@ -7,6 +7,7 @@ const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const PHONE_RE = /(?:\+?\d[\d\s().-]{7,}\d)/g;
 
 let memoryTurns = [];
+const processHmacKey = crypto.randomBytes(32);
 
 export function sanitizeText(input) {
   const raw = String(input ?? "").trim();
@@ -17,13 +18,14 @@ export function sanitizeText(input) {
     .slice(0, 500);
 }
 
-export function anonymizeSender(sender) {
+export function anonymizeSender(sender, env = process.env) {
   if (!sender) return "guest";
+  const key = env.TRANSCRIPT_HMAC_KEY?.trim() || env.MS_INGEST_KEY?.trim() || processHmacKey;
   const digest = crypto
-    .createHash("sha256")
-    .update(String(sender))
+    .createHmac("sha256", key)
+    .update(`transcript:${sender}`)
     .digest("hex")
-    .slice(0, 6);
+    .slice(0, 24);
   return `user-${digest}`;
 }
 
@@ -54,7 +56,7 @@ export function appendTurn(turn, env = process.env) {
     id: crypto.randomUUID(),
     at: new Date().toISOString(),
     channel: turn.channel === "web" ? "web" : "linq",
-    senderTag: anonymizeSender(turn.sender),
+    senderTag: anonymizeSender(turn.sender, env),
     userText: sanitizeText(turn.userText),
     replyText: sanitizeText(turn.replyText),
     model: String(turn.model || "unconfigured"),
