@@ -25,7 +25,7 @@ Need help? Ask in Slack: `#help`, `#linq`, `#fetchai`, `#nebius`, or `#shelled-a
 
 ---
 
-## Linq iMessage Agent {#linq-imessage-agent}
+## Linq iMessage Agent
 
 Run locally with zero dependencies (Node 20+):
 
@@ -37,7 +37,7 @@ npm start
 
 Deploy to Vercel in 1 click: set the root directory to `linq-imessage` and add your `.env` values in Vercel Project Settings. `vercel.json` routes both the public companion page (`/`) and the webhook (`/api/linq/webhook`).
 
-### Error 2008 {#error-2008}
+### Error 2008
 
 Linq sandbox numbers require the user to text first before your agent can message them (otherwise outbound sends fail with Error 2008).
 
@@ -49,7 +49,7 @@ See [`linq-imessage/README.md`](./linq-imessage/README.md) for full setup and sm
 
 ---
 
-## Fetch Agentverse Agent {#fetch-agentverse-agent}
+## Fetch Agentverse Agent
 
 Agentverse-to-ASI:One search indexing can lag 8 to 24 hours. Register your stub on Day 1 (Sat 12 or Sun 13 Dec) before polishing features:
 
@@ -71,7 +71,7 @@ See [`fetch-agent/README.md`](./fetch-agent/README.md) for the 60-second Day-1 r
 
 ---
 
-## Nebius Token Factory {#nebius-token-factory}
+## Nebius Token Factory
 
 Both `linq-imessage/` and `fetch-agent/` use Nebius Token Factory as their default OpenAI-compatible inference backend, or you can copy `nebius-open/ts/` or `nebius-open/python/` directly into any existing app.
 
