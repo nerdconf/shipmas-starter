@@ -2,15 +2,16 @@
 
 Go from zero to a live, testable product in under 15 minutes.
 
-Every folder in this repo is independent. Pick the track(s) you are building, copy `.env.example` to `.env`, and ship a working URL on Day 1.
+Each folder in this repo is independent. Choose a starter and copy its `.env.example` to `.env`.
+See [Merry Shipmas](https://app.merryshipmas.com) for current event rules and dates.
 
 ## What is inside
 
 | Folder | What it gives you | Best for |
 | --- | --- | --- |
-| [`ai-system/`](./ai-system/) | Day-1 `PLAN.md`, `AGENTS.md`, `SHIP-LOG.md`, and Builder MCP config so your project stays alive after Sun 20 Dec | Every builder |
+| [`ai-system/`](./ai-system/) | Project plan, coding agent guidance, ship log, and Builder MCP setup | Every builder |
 | [`linq-imessage/`](./linq-imessage/) | Zero-DynamoDB Node 20+ / Vercel iMessage starter with webhook HMAC check, 1-tap `sms:` Error 2008 bypass, live last-5-turns web mirror, and telemetry | Linq (`Text me your agent`) |
-| [`fetch-agent/`](./fetch-agent/) | Python uAgents / Agentverse starter with a 15s SLA timeout guard, structured responses, Day-1 registration script, and `fetch_users_ping.py` | Fetch.ai (`Get your agent hired`) |
+| [`fetch-agent/`](./fetch-agent/) | Python uAgents / Agentverse starter with a reply timeout, structured responses, registration helper, and telemetry | Fetch.ai (`Get your agent hired`) |
 | [`nebius-open/`](./nebius-open/) | TypeScript + Python OpenAI-SDK drop-in adapter for Nebius Token Factory (`NEBIUS_MODEL_ID` from env) + runtime model/latency badge | Nebius (`Run it on open models`) |
 
 ## 1-minute setup
@@ -51,7 +52,7 @@ See [`linq-imessage/README.md`](./linq-imessage/README.md) for full setup and sm
 
 ## Fetch Agentverse Agent
 
-Agentverse-to-ASI:One search indexing can lag 8 to 24 hours. Register your stub on Day 1 (Sat 12 or Sun 13 Dec) before polishing features:
+Register your agent on Agentverse early so you have time to check its discovery and replies in ASI:One:
 
 ```bash
 cd fetch-agent
@@ -63,11 +64,11 @@ python3 agent.py
 ```
 
 What is wired out of the box:
-- Hard 15-second reply SLA guard (`asyncio.wait_for`) with a clean fallback so ASI:One never hangs on `"Reasoning..."`.
-- `fetch_users_ping.py` calling `POST https://app.merryshipmas.com/api/v1/public/users` (`channel: "fetch"`) non-blocking on every incoming message.
+- A 15-second reply timeout by default, with a fallback message.
+- Background telemetry that hashes the sender before each ping.
 - Structured response helper for clean ASI:One replies.
 
-See [`fetch-agent/README.md`](./fetch-agent/README.md) for the 60-second Day-1 registration checklist.
+See [`fetch-agent/README.md`](./fetch-agent/README.md) for the registration checklist.
 
 ---
 
@@ -86,9 +87,11 @@ See [`nebius-open/README.md`](./nebius-open/README.md) for TypeScript and Python
 
 Every project separates outside users from peer testers automatically:
 
-1. **Web apps & companion pages:** include `<script defer src="https://app.merryshipmas.com/u.js" data-project="YOUR_PROJECT_SLUG"></script>` (already embedded in `linq-imessage`).
-2. **Headless agents (Linq & Fetch.ai):** send a non-blocking server ping when an outside user interacts:
+1. **Web apps and companion pages:** include `<script defer src="https://app.merryshipmas.com/u.js" data-project="YOUR_PROJECT_SLUG"></script>`.
+   The Linq starter adds this script once you set `MS_PROJECT_SLUG`.
+2. **Linq and Fetch agents:** send a server ping when a user interacts:
    - Endpoint: `POST https://app.merryshipmas.com/api/v1/public/users`
    - Header: `X-MS-Ingest-Key: <MS_INGEST_KEY>`
-   - Body: `{"project_id": "<MS_PROJECT_ID>", "channel": "linq" | "fetch", "person_id": "<sender>"}`
-   - The server hashes `person_id` with `MS_USERS_SALT`. No raw phone numbers or sender addresses are stored.
+   - Body example: `{"project_id": "<MS_PROJECT_ID>", "channel": "linq", "hashed_person_id": "<u_ followed by 24 hex characters>"}`. Use `fetch` for Fetch agents.
+   - Compute HMAC-SHA256 over `${project_id}:${channel}:${sender}` with `MS_INGEST_KEY`. Take the first 24 lowercase hex characters and add the `u_` prefix.
+   - Keep the raw sender on the builder's server. Never include it in the telemetry body.

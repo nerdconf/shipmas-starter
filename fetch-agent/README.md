@@ -2,18 +2,17 @@
 
 Minimal Python uAgents / Agentverse starter for the **Get your agent hired** challenge.
 
-Built to eliminate the three main ASI:One failure modes:
-1. **30-second `"Reasoning..."` hangs:** `agent.py` sends an immediate `ChatAcknowledgement` and wraps every turn in a hard 15-second `asyncio.wait_for` guard with a structured fallback reply.
-2. **8 to 24 hour search indexing lag:** Run `register_stub.py` on Day 1 (Sat 12 or Sun 13 Dec) so your `agent1q...` address and `@handle` index early.
-3. **Missing user telemetry:** `fetch_users_ping.py` is wired directly into the Chat Protocol handler and sends non-blocking pings (`channel: "fetch"`) to `POST https://app.merryshipmas.com/api/v1/public/users`.
+The starter acknowledges Chat Protocol messages immediately. It gives each turn 15 seconds by default and returns a clear fallback on timeout.
+The Chat Protocol handler also sends a background telemetry ping with a project keyed `hashed_person_id`, without the sender's address.
 
-## 60-Second Day-1 Registration Checklist (Do This Saturday)
+## Registration checklist
 
 - [ ] Copy `.env.example` to `.env` and set a unique `AGENT_SEED` and `NEXT_PUBLIC_FETCH_HANDLE`.
-- [ ] Run `python3 register_stub.py` to print your `agent1q...` address and direct `https://asi1.ai/agent/<handle>` deep link.
-- [ ] Start the stub agent (`python3 agent.py`) and register it on Agentverse with Chat Protocol enabled (`mailbox=True` or public endpoint).
-- [ ] Send one test query via `@your-handle` inside `https://asi1.ai` to confirm it replies in under 15 seconds.
-- [ ] Paste your `agent1q...` address (or Agentverse profile URL) and `MS_PROJECT_ID` / `MS_INGEST_KEY` into `app.merryshipmas.com` and `.env`.
+- [ ] Run `python3 register_stub.py` to print your `agent1q...` address and direct `https://asi1.ai/ai/<handle>` link.
+- [ ] Start the agent (`python3 agent.py`) and register it on Agentverse with [Chat Protocol enabled](https://docs.agentverse.ai/documentation/getting-started/enable-chat-protocol).
+- [ ] Send a test query with `@your-handle` in [ASI:One](https://asi1.ai) to check that the agent replies.
+- [ ] Submit your agent address or Agentverse profile URL at [Merry Shipmas](https://app.merryshipmas.com).
+- [ ] Copy `MS_PROJECT_ID` and `MS_INGEST_KEY` from Merry Shipmas into `.env`.
 
 ## Quickstart
 
@@ -22,10 +21,10 @@ cp .env.example .env
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# 1. Print your Day-1 address + asi1.ai deep link
+# 1. Print your address and ASI:One link
 python3 register_stub.py
 
-# 2. Test the reply core locally without starting the uAgents server
+# 2. Test the reply locally without starting the agent or recording telemetry
 python3 agent.py --local-test "Plan a 2-hour sprint to ship a working demo"
 
 # 3. Run the Agentverse uAgent

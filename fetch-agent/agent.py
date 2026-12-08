@@ -97,7 +97,7 @@ async def handle_user_query(
         return format_structured_reply(
             title="Fast Fallback (SLA Guard Triggered)",
             summary=(
-                "The upstream tool took longer than the 15-second ASI:One reply window, "
+                "The upstream tool exceeded the agent's reply deadline, "
                 "so I returned early instead of hanging."
             ),
             actions=[
@@ -181,7 +181,7 @@ def create_uagent():
 
     @chat_proto.on_message(ChatAcknowledgement)
     async def on_ack(ctx: Context, sender: str, msg: ChatAcknowledgement):
-        ctx.logger.debug(f"Ack from {sender} for {msg.acknowledged_msg_id}")
+        ctx.logger.debug(f"Ack for {msg.acknowledged_msg_id}")
 
     agent.include(chat_proto, publish_manifest=True)
     return agent
@@ -192,13 +192,13 @@ def main() -> None:
     parser.add_argument(
         "--local-test",
         type=str,
-        default="",
+        default=None,
         help="Run a single query locally and print the structured reply without starting uAgents.",
     )
     args = parser.parse_args()
 
-    if args.local_test:
-        output = asyncio.run(handle_user_query(args.local_test, sender="local-cli"))
+    if args.local_test is not None:
+        output = asyncio.run(handle_user_query(args.local_test, track_usage=False))
         print(output)
         return
 

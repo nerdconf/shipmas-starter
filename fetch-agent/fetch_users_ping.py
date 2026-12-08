@@ -2,43 +2,46 @@
 Merry Shipmas x Fetch.ai - Drop-in Agent Usage Telemetry Snippet (uAgents / Agentverse)
 
 Counts unique users & messages in real time for Merry Shipmas dashboards.
-The server hashes `person_id` using MS_USERS_SALT - no raw PII is stored.
+The agent hashes the sender before sending telemetry.
 Non-blocking & fail-safe: a network hiccup never interrupts the agent's reply.
 """
 
 import asyncio
+import hmac
 import json
 import os
 import urllib.request
 
-MS_USERS_ENDPOINT = os.getenv(
-    "MS_USERS_ENDPOINT",
-    "https://app.merryshipmas.com/api/v1/public/users",
-)
-MS_PROJECT_ID = os.getenv("MS_PROJECT_ID", "")
-MS_INGEST_KEY = os.getenv("MS_INGEST_KEY", "")
+DEFAULT_USERS_ENDPOINT = "https://app.merryshipmas.com/api/v1/public/users"
 
 
 def _post_ping(sender: str) -> None:
-    if not (MS_PROJECT_ID and MS_INGEST_KEY and sender):
+    project_id = os.getenv("MS_PROJECT_ID", "").strip()
+    ingest_key = os.getenv("MS_INGEST_KEY", "").strip()
+    endpoint = (os.getenv("MS_USERS_ENDPOINT") or DEFAULT_USERS_ENDPOINT).strip()
+    sender = sender.strip()
+    if not (project_id and ingest_key and sender):
         return
+    digest = hmac.digest(
+        ingest_key.encode("utf-8"),
+        f"{project_id}:fetch:{sender}".encode("utf-8"),
+        "sha256",
+    ).hex()
     payload = json.dumps(
         {
-            "project_id": MS_PROJECT_ID,
+            "project_id": project_id,
             "channel": "fetch",
-            "person_id": str(sender),
+            "hashed_person_id": f"u_{digest[:24]}",
         }
     ).encode("utf-8")
-    req = urllib.request.Request(
-        MS_USERS_ENDPOINT,
-        data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "X-MS-Ingest-Key": MS_INGEST_KEY,
-        },
-        method="POST",
-    )
     try:
+        req = urllib.request.Request(
+            endpoint,
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        req.add_unredirected_header("X-MS-Ingest-Key", ingest_key)
         with urllib.request.urlopen(req, timeout=3):
             pass
     except Exception:

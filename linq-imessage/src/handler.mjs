@@ -5,29 +5,40 @@ import { trackShipmasUser } from "./ms-ingest.mjs";
 import { renderCompanionPage } from "./page.mjs";
 
 const MAX_BODY_BYTES = 256 * 1024;
+const MAX_BRAIN_TEXT_LENGTH = 2000;
 
-async function readRawBody(req) {
-  if (typeof req.rawBody === "string") return req.rawBody;
-  if (Buffer.isBuffer(req.rawBody)) return req.rawBody.toString("utf8");
+function checkedBody(body) {
+  if (Buffer.byteLength(body) > MAX_BODY_BYTES) throw new Error("Request body too large");
+  return body;
+}
+
+async function readRawBody(req, { allowParsedBody = false } = {}) {
+  if (typeof req.rawBody === "string" || Buffer.isBuffer(req.rawBody)) {
+    return checkedBody(req.rawBody);
+  }
 
   const chunks = [];
   let total = 0;
-  for await (const chunk of req) {
-    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    total += buf.length;
-    if (total > MAX_BODY_BYTES) {
-      throw new Error("Request body too large");
+  if (req[Symbol.asyncIterator]) {
+    // Keep the socket open long enough to send 413 on oversized streamed requests.
+    const stream = req.iterator?.({ destroyOnReturn: false }) ?? req;
+    for await (const chunk of stream) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += buf.length;
+      if (total > MAX_BODY_BYTES) throw new Error("Request body too large");
+      chunks.push(buf);
     }
-    chunks.push(buf);
   }
-  if (chunks.length > 0) {
-    return Buffer.concat(chunks).toString("utf8");
+  if (chunks.length > 0) return Buffer.concat(chunks, total);
+
+  const body = req.body;
+  if (typeof body === "string" || Buffer.isBuffer(body)) {
+    return checkedBody(body);
   }
-  if (req.body && typeof req.body === "object") {
-    return JSON.stringify(req.body);
-  }
-  if (typeof req.body === "string") {
-    return req.body;
+  if (body && typeof body === "object") {
+    const serialized = checkedBody(JSON.stringify(body));
+    // A parsed object cannot recover the bytes covered by a webhook signature.
+    return allowParsedBody ? serialized : null;
   }
   return "";
 }
@@ -87,7 +98,7 @@ export async function handleRequest(req, res, env = process.env) {
   if (method === "POST" && pathname === "/api/brain") {
     let raw = "";
     try {
-      raw = await readRawBody(req);
+      raw = await readRawBody(req, { allowParsedBody: true });
     } catch {
       return sendJson(res, 413, { error: "payload_too_large" });
     }
@@ -99,9 +110,12 @@ export async function handleRequest(req, res, env = process.env) {
       return sendJson(res, 400, { error: "invalid_json" });
     }
 
-    const text = String(parsed.text || parsed.prompt || "").trim();
+    const text = String(parsed?.text || parsed?.prompt || "").trim();
     if (!text) {
       return sendJson(res, 400, { error: "text_required" });
+    }
+    if (text.length > MAX_BRAIN_TEXT_LENGTH) {
+      return sendJson(res, 400, { error: "text_too_long" });
     }
 
     const llmResult = await completeWithLlm(text, { env });
@@ -137,27 +151,21 @@ export async function handleRequest(req, res, env = process.env) {
     } catch {
       return sendJson(res, 413, { error: "payload_too_large" });
     }
-
-    const signatureHeader =
-      req.headers["x-linq-signature"] ||
-      req.headers["x-webhook-signature"] ||
-      req.headers["x-hub-signature-256"] ||
-      "";
-    const timestampHeader =
-      req.headers["x-linq-timestamp"] ||
-      req.headers["x-webhook-timestamp"] ||
-      "";
+    if (raw === null) {
+      return sendJson(res, 400, { error: "raw_body_required" });
+    }
 
     const sigCheck = verifyLinqSignature({
       rawBody: raw,
-      signatureHeader,
-      timestampHeader,
+      headers: req.headers,
       secret: env.LINQ_WEBHOOK_SECRET,
-      nodeEnv: env.NODE_ENV,
+      allowUnsigned: env.ALLOW_UNSIGNED_WEBHOOKS === "true",
     });
 
     if (!sigCheck.valid) {
-      return sendJson(res, 401, { error: "invalid_signature", reason: sigCheck.reason });
+      const status = sigCheck.reason === "replayed_webhook" ? 409 :
+        sigCheck.reason === "replay_cache_full" ? 429 : 401;
+      return sendJson(res, status, { error: sigCheck.reason });
     }
 
     let payload = {};
@@ -172,9 +180,8 @@ export async function handleRequest(req, res, env = process.env) {
       return sendJson(res, 200, { ok: true, ignored: true, reason: "not_inbound_text" });
     }
 
-    // Fire-and-forget Merry Shipmas telemetry ping (channel: "linq").
-    void trackShipmasUser(event.sender || event.chatId, { channel: "linq", env });
-
+    // Start telemetry with the reply work and let it settle before Vercel ends the request.
+    const ping = trackShipmasUser(event.sender, { channel: "linq", env });
     const llmResult = await completeWithLlm(event.text, { env });
     const delivery = await sendLinqReply({
       chatId: event.chatId,
@@ -196,6 +203,7 @@ export async function handleRequest(req, res, env = process.env) {
       env
     );
 
+    await Promise.allSettled([ping]);
     return sendJson(res, 200, {
       ok: true,
       reply: llmResult.text,

@@ -13,11 +13,14 @@ export function renderCompanionPage({ env = process.env, turns = [] } = {}) {
     env.APP_TAGLINE ||
     "Text one request. Get the job finished inside iMessage with zero downloads or sign-up."
   ).trim();
-  const rawPhone = (env.NEXT_PUBLIC_LINQ_PHONE || "+14155550199").trim();
+  const rawPhone = (env.NEXT_PUBLIC_LINQ_PHONE || "").trim();
   const smsHref = `sms:${rawPhone}?&body=START`;
   const fetchHandle = (env.NEXT_PUBLIC_FETCH_HANDLE || "").trim().replace(/^@/, "");
   const msAppOrigin = (env.MS_APP_ORIGIN || "https://app.merryshipmas.com").replace(/\/+$/, "");
-  const projectSlug = (env.MS_PROJECT_SLUG || "shipmas-linq-starter").trim();
+  const projectSlug = (env.MS_PROJECT_SLUG || "").trim();
+  const telemetryScript = projectSlug
+    ? `<script defer src="${escapeHtml(msAppOrigin)}/u.js" data-project="${escapeHtml(projectSlug)}"></script>`
+    : "";
   const modelLabel = (
     env.NEBIUS_MODEL_ID ||
     env.NEBIUS_MODEL ||
@@ -47,7 +50,11 @@ export function renderCompanionPage({ env = process.env, turns = [] } = {}) {
     : `<p class="empty">No turns yet. Tap Text on iMessage or run a live test below.</p>`;
 
   const fetchLinkHtml = fetchHandle
-    ? `<a class="btn-secondary" href="https://asi1.ai/agent/${encodeURIComponent(fetchHandle)}" target="_blank" rel="noopener noreferrer">Open @${escapeHtml(fetchHandle)} on ASI:One</a>`
+    ? `<a class="btn-secondary" href="https://asi1.ai/ai/${encodeURIComponent(fetchHandle)}" target="_blank" rel="noopener noreferrer">Open @${escapeHtml(fetchHandle)} on ASI:One</a>`
+    : "";
+  const smsLinksHtml = rawPhone
+    ? `<a class="btn-primary" id="sms-cta" href="${escapeHtml(smsHref)}">Text on iMessage (${escapeHtml(rawPhone)})</a>
+        <button class="btn-secondary" type="button" id="copy-phone" data-phone="${escapeHtml(rawPhone)}">Copy number</button>`
     : "";
 
   return `<!doctype html>
@@ -56,7 +63,7 @@ export function renderCompanionPage({ env = process.env, turns = [] } = {}) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)}</title>
-  <script defer src="${escapeHtml(msAppOrigin)}/u.js" data-project="${escapeHtml(projectSlug)}"></script>
+  ${telemetryScript}
   <style>
     :root {
       --bg: #ffffff;
@@ -190,18 +197,17 @@ export function renderCompanionPage({ env = process.env, turns = [] } = {}) {
       <h1>${escapeHtml(title)}</h1>
       <p class="tagline">${escapeHtml(tagline)}</p>
       <div class="actions">
-        <a class="btn-primary" id="sms-cta" href="${escapeHtml(smsHref)}">Text on iMessage (${escapeHtml(rawPhone)})</a>
-        <button class="btn-secondary" type="button" id="copy-phone" data-phone="${escapeHtml(rawPhone)}">Copy number</button>
+        ${smsLinksHtml}
         ${fetchLinkHtml}
       </div>
-      <p class="note">One-tap SMS sends <code>START</code> first so Linq sandbox numbers never hit Error 2008.</p>
+      ${rawPhone ? '<p class="note">Send <code>START</code> from your phone first so the Linq sandbox can reply.</p>' : ""}
       <div class="badge" id="nebius-badge">Model: ${escapeHtml(badgeText)}</div>
     </header>
 
     <section>
       <h2>Non-iPhone judge test</h2>
       <form id="brain-form">
-        <input type="text" id="brain-input" placeholder="Try a request directly from desktop or Android..." required />
+        <input type="text" id="brain-input" placeholder="Try a request directly from desktop or Android..." maxlength="2000" required />
         <button class="btn-primary" type="submit">Run</button>
       </form>
     </section>
