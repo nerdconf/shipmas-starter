@@ -1,5 +1,5 @@
-import type { NebiusTelemetry } from "./nebius";
-import { formatNebiusBadgeText } from "./badge-helper";
+import type { NebiusTelemetry } from "./nebius.ts";
+import { formatNebiusBadgeText } from "./badge-helper.ts";
 
 export interface NebiusModelBadgeProps {
   telemetry: NebiusTelemetry | null | undefined;
