@@ -11,7 +11,7 @@ See [Merry Shipmas](https://app.merryshipmas.com) for live event rules, prizes, 
 
 | Folder | What it gives you | Best for |
 | --- | --- | --- |
-| [`ai-system/`](./ai-system/) | Open-standard AI Machine (`AGENTS.md`, `PLAN.md`, `SHIP-LOG.md`, `NEXT-30-DAYS.md`, `.agents/skills/`) and Builder MCP setup | Every builder (Open Build, Linq, Fetch.ai) |
+| [`ai-system/`](./ai-system/) | Open-standard AI Machine (`AGENTS.md`, `PLAN.md`, `SHIP-LOG.md`, `NEXT-30-DAYS.md`, `.agents/skills/`) and Builder MCP setup | Every builder (Open build, Linq, Fetch.ai) |
 | [`linq-imessage/`](./linq-imessage/) | Zero-DynamoDB Node 20+ / Vercel iMessage starter with Web Standard raw-body webhook verification, 1-tap `sms:` Error 2008 bypass, live last-5-turns web mirror, and telemetry | Linq (`One Text Away`) |
 | [`fetch-agent/`](./fetch-agent/) | Python uAgents / Agentverse starter with 15s reply SLA, multi-turn memory, Nebius + OpenAI fallback, registration helper, and telemetry | Fetch.ai (`Get your agent hired`) |
 | [`nebius-open/`](./nebius-open/) | TypeScript / Next.js + Python OpenAI-SDK drop-in adapter for Nebius Token Factory (`NEBIUS_MODEL_ID` from env) + runtime model/latency badge | Nebius (`Run it on open models`) |
@@ -43,7 +43,7 @@ npm start
 Deploy to Vercel in 1 click (pre-configured with `root-directory=linq-imessage` and Vercel's Web Standard `fetch` handler so raw webhook bytes stay intact). Follow the 3-stage Linq funnel:
 1. Prototype and debug locally with `@linqapp/cli` + `linq-ai` plugin.
 2. Activate your 7-day Sandbox on **Sun 13 Dec** via the [official Merry Shipmas Linq Sandbox link](https://dashboard.linqapp.com/sandbox-signup/?utm_source=sales_team&utm_medium=Ray_Hasebroock) (stays live through **Sun 20 Dec**), point your webhook to `https://YOUR-APP.vercel.app/api/linq/webhook`, add `LINQ_WEBHOOK_SECRET` + `MS_*` keys from `/ms/build` -> **Connect your app**, and redeploy.
-3. Cross 100 messages? Graduate to Linq Production (`$260/mo` with Natalie) while keeping the exact same phone number.
+3. Cross 100 messages? Graduate to a paid Linq plan that keeps your exact same phone number.
 
 For submission on **Sun 20 Dec**, include a **60-second video recorded on a real iPhone** (covers Dec 21 to Dec 23 judging if the 7-day Sandbox expires). See [`linq-imessage/README.md`](./linq-imessage/README.md) for the optional First Dollar Stripe Payment Link + Apple Pay recipe.
 

@@ -6,7 +6,7 @@ Zero-DynamoDB, zero-dependency Node 20+ starter for the **One Text Away** challe
 
 1. **Step 1 (Prototype and debug locally):** Start with the Linq CLI (`@linqapp/cli` + `linq-ai` plugin) to test your agent flow fast without burning Sandbox days or message quota.
 2. **Step 2 (Go live to outside users, Sun 13 -> Sun 20 Dec):** Open your 7-day Linq Sandbox on **Sunday 13 Dec** using the official Merry Shipmas signup link: [dashboard.linqapp.com/sandbox-signup](https://dashboard.linqapp.com/sandbox-signup/?utm_source=sales_team&utm_medium=Ray_Hasebroock). Activating on Sun 13 keeps your Sandbox number alive through submission on **Sun 20 Dec**.
-3. **Step 3 (Over 100 messages -> Production graduation):** Passing 100 live messages and ready to keep growing? Graduate to Linq Production (`$260/mo` with Natalie) and **keep your exact same phone number**.
+3. **Step 3 (Over 100 messages -> Production graduation):** Passing 100 live messages and ready to keep growing? Graduate to a paid Linq plan that keeps your exact same phone number.
 
 > **Sun 20 Dec submission requirement:** Record a **60-second video on a real iPhone** showing the live iMessage conversation end to end. This guarantees judges can verify your agent during **Dec 21 to Dec 23** judging even if your 7-day Sandbox expires after Sunday.
 
