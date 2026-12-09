@@ -38,4 +38,4 @@ python3 -m py_compile agent.py fetch_users_ping.py llm_client.py register_stub.p
 python3 test_smoke.py
 ```
 
-Need help? Ask in Slack `#fetchai`.
+Need help? Ask in `#help-fetch` at [merryshipmas.com/chat](https://merryshipmas.com/chat).
