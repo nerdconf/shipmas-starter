@@ -30,7 +30,10 @@ npm test
 
 ## Deploy to Vercel (1 click)
 
-1. Push this repo to GitHub and import it in Vercel with **Root Directory** set to `linq-imessage`.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnerdconf%2Fshipmas-starter&root-directory=linq-imessage&project-name=shipmas-linq-agent&env=LINQ_API_KEY,LINQ_WEBHOOK_SECRET,NEXT_PUBLIC_LINQ_PHONE,NEBIUS_API_KEY,NEBIUS_MODEL_ID,MS_PROJECT_SLUG,MS_PROJECT_ID,MS_INGEST_KEY&envDescription=Copy%20your%20Linq%20sandbox%2C%20Nebius%20Token%20Factory%2C%20and%20Merry%20Shipmas%20keys&envLink=https%3A%2F%2Fgithub.com%2Fnerdconf%2Fshipmas-starter%2Fblob%2Fmain%2Flinq-imessage%2F.env.example)
+
+Or deploy manually:
+1. Fork or push this repo to GitHub and import it in Vercel with **Root Directory** set to `linq-imessage`.
 2. Add your `.env` keys under Vercel Project Settings -> Environment Variables.
 3. Point your [Linq webhook subscription](https://docs.linqapp.com/channel/imessage/guides/webhooks/) to `https://YOUR-APP.vercel.app/api/linq/webhook`.
    Set `LINQ_WEBHOOK_SECRET` to the subscription's `whsec_` signing secret.
@@ -39,5 +42,27 @@ npm test
 The starter rejects timestamps outside five minutes and recent duplicate IDs within each process.
 For deduplication across Vercel instances or restarts, use a shared store.
 Linq allows 10 seconds for the webhook to respond. Use a queue if your workflow needs longer.
+
+## Optional: First Dollar in iMessage (Stripe Payment Link + Apple Pay)
+
+To charge for a paid workflow inside the thread without building a login or billing UI, create a Stripe Payment Link (with Apple Pay enabled in Stripe Checkout) and pass a `client_reference_id` so your webhook knows which thread paid. Stripe allows only `[a-zA-Z0-9_-]` in `client_reference_id` (strip `+` for a quick test, or use an opaque server-mapped token in production so raw phone numbers stay out of URLs):
+
+```js
+import { sendLinqReply } from "./src/linq.mjs";
+
+// 1. Inside your Linq reply when the user triggers a paid step:
+const ref = senderPhone.replace(/\D/g, ""); // or look up an opaque server token mapped to chatId/phone
+const payUrl = `${process.env.STRIPE_PAYMENT_LINK}?client_reference_id=${ref}`;
+await sendLinqReply({ chatId, text: `Unlock full access (Apple Pay supported): ${payUrl}` });
+
+// 2. Inside POST /api/stripe/webhook after verifying Stripe-Signature on checkout.session.completed:
+export async function onCheckoutCompleted(session, unlockUser) {
+  const ref = session.client_reference_id; // matches the ref you sent above
+  if (!ref) return;
+  const to = `+${ref}`; // or resolve phone/chatId from your server token map
+  await unlockUser(to);
+  await sendLinqReply({ to, text: "Payment confirmed. Your access is unlocked in this thread." });
+}
+```
 
 Need help? Ask in `#help-linq` at [merryshipmas.com/chat](https://merryshipmas.com/chat).
