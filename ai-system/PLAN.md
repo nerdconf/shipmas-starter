@@ -8,7 +8,7 @@ Keep this file short and current. Your coding agent reads it before every change
 - **One-line pitch:** [Who needs this, and what concrete job does it finish?]
 - **Working public URL:** [https://...]
 - **Team (1 to 2 builders):** [Solo | You + teammate handle]
-- **Main Challenge:** [One Text Away (`linq-text`) | Get your agent hired (`fetch-hired`) | Open Build (`fill-the-room`)]
+- **Main Challenge:** [One Text Away (`linq-text`) | Get your agent hired (`fetch-hired`) | Open build (`fill-the-room`)]
 - **Optional Power-Up (0 to 2, 1 recommended):** [None | Build with Shelled (`shelled-sweat`) | Run it on open models (`nebius-open`)]
 
 ## 30-Second First-Time Test
