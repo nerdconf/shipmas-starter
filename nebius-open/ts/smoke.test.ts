@@ -100,8 +100,14 @@ async function run(): Promise<void> {
     assert.equal(badgeJson.model, "meta-llama/Meta-Llama-3.1-8B-Instruct");
     assert.ok(badgeJson.latency_ms >= 1);
 
-    const badgeHtml = renderNebiusBadgeHtml(result.telemetry);
+    // Passing snake_case JSON from a Next.js Route Handler into formatNebiusBadgeText must never emit "undefined".
+    const badgeFromJson = formatNebiusBadgeText(badgeJson);
+    assert.doesNotMatch(badgeFromJson, /undefined/);
+    assert.match(badgeFromJson, /Nebius Token Factory \| meta-llama\/Meta-Llama-3\.1-8B-Instruct \| \d+ ms/);
+
+    const badgeHtml = renderNebiusBadgeHtml(badgeJson);
     assert.match(badgeHtml, /data-nebius-badge="true"/);
+    assert.doesNotMatch(badgeHtml, /undefined/);
 
     console.log("nebius-open/ts smoke test PASSED");
   } finally {

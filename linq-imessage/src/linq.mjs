@@ -46,9 +46,14 @@ export function verifyLinqSignature({
       : { valid: false, reason: "missing_webhook_secret" };
   }
 
-  const id = headers["webhook-id"];
-  const timestamp = headers["webhook-timestamp"];
-  const signature = headers["webhook-signature"];
+  const normalizedHeaders = {};
+  for (const [k, v] of Object.entries(headers || {})) {
+    normalizedHeaders[k.toLowerCase()] = v;
+  }
+
+  const id = normalizedHeaders["webhook-id"];
+  const timestamp = normalizedHeaders["webhook-timestamp"];
+  const signature = normalizedHeaders["webhook-signature"];
   if (id !== undefined || timestamp !== undefined || signature !== undefined) {
     // Partial or invalid Standard Webhooks headers must never trigger legacy verification.
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(id) ||
@@ -72,7 +77,7 @@ export function verifyLinqSignature({
 
   // The documented v2 fallback signs only the body with the old plaintext secret.
   // Use its signed created_at, not the unsigned X-Webhook-Timestamp header.
-  const legacy = headers["x-webhook-signature"];
+  const legacy = normalizedHeaders["x-webhook-signature"];
   if (trimmedSecret.startsWith("whsec_") || typeof legacy !== "string" ||
       !/^(?:sha256=)?[0-9a-f]{64}$/i.test(legacy)) {
     return { valid: false, reason: "missing_signature_header" };
@@ -107,10 +112,16 @@ export function extractInboundEvent(payload) {
     senderHandle?.is_me === true || msg?.is_from_me === true ||
     msg?.from_me === true || data?.is_from_me === true;
 
+  const partsText = parts
+    .filter((p) => (p?.type === "text" || p?.type === "link") && p?.value)
+    .map((p) => p.value)
+    .join("\n");
+
   const text = String(
-    msg?.text ??
-    msg?.body ??
-    (parts.filter((p) => p?.type === "text").map((p) => p.value).join("\n") || data?.text) ??
+    msg?.text ||
+    msg?.body ||
+    partsText ||
+    data?.text ||
     ""
   ).trim();
 
@@ -154,7 +165,7 @@ export async function sendLinqReply({ chatId = "", to, text, env = process.env }
   if (!chatId && !to) {
     return { sent: false, reason: "missing_recipient" };
   }
-  if (!apiKey) {
+  if (!apiKey || apiKey === "your-linq-api-key") {
     return { sent: false, reason: "no_api_key" };
   }
 
@@ -165,8 +176,12 @@ export async function sendLinqReply({ chatId = "", to, text, env = process.env }
   const message = { parts: [{ type: "text", value: text }] };
   const body = chatId ? { message } : { to: [to], message };
 
+  const replyTimeoutMs = Number(env.LINQ_REPLY_TIMEOUT_MS || 3500);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(
+    () => controller.abort(),
+    Number.isFinite(replyTimeoutMs) && replyTimeoutMs > 0 ? replyTimeoutMs : 3500
+  );
 
   try {
     const response = await fetch(endpoint, {
@@ -178,7 +193,21 @@ export async function sendLinqReply({ chatId = "", to, text, env = process.env }
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    return { sent: response.ok, status: response.status };
+    if (response.ok) {
+      return { sent: true, status: response.status };
+    }
+    const rawErr = await response.text().catch(() => "");
+    let code = null;
+    try {
+      const parsed = JSON.parse(rawErr);
+      code = parsed?.code ?? parsed?.error?.code ?? null;
+    } catch {}
+    return {
+      sent: false,
+      status: response.status,
+      ...(code !== null ? { code } : {}),
+      error: rawErr.slice(0, 160) || `HTTP ${response.status}`,
+    };
   } catch (err) {
     return { sent: false, reason: err instanceof Error ? err.message : "network_error" };
   } finally {

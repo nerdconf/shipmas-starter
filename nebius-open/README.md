@@ -6,7 +6,7 @@ Clean TypeScript and Python OpenAI-SDK adapters for the **Run it on open models*
 
 1. **Base URL:** Always points to `https://api.tokenfactory.nebius.com/v1`.
 2. **Model ID:** Set `NEBIUS_MODEL_ID` to an active model from the Nebius Token Factory catalog.
-3. **Visible runtime proof:** Every completion returns `{ model, latencyMs, tokensPerSec }`. Render `<NebiusModelBadge />` (React), `renderNebiusBadgeHtml()` (plain HTML), or `format_telemetry_json()` (Python API) so judges see real runtime proof in your product.
+3. **Visible runtime proof:** Every completion returns `{ model, latencyMs, tokensPerSec }`. Render `<NebiusModelBadge />` (React, accepts both camelCase and `toNebiusTelemetryJson()` snake_case), `renderNebiusBadgeHtml()` (plain HTML), or `format_telemetry_json()` (Python API) so judges see real runtime proof in your product.
 
 ## Quickstart
 
@@ -17,29 +17,45 @@ cp .env.example .env
 
 The adapters read environment variables. Load `.env` before you run your code.
 
-### TypeScript (`ts/`)
+### TypeScript / Next.js App Router (`ts/`)
 
-Use Node 22.18.0 or later for native TypeScript. Start your entry point with `node --env-file=.env your-script.ts`.
+If copying into a Next.js, Vite, or React app, copy **only** `ts/nebius.ts`, `ts/badge-helper.ts`, and `ts/NebiusModelBadge.tsx` (do not copy `ts/package.json` or `ts/smoke.test.ts`). Install `openai` (`npm i openai`) only if you use Option A (`getOpenAIClientOptions()`).
+
+Keep `nebius.ts` strictly server-side (Route Handler or Server Action, never a `"use client"` component):
+
+```ts
+// app/api/generate/route.ts (Server-only)
+import { completeWithNebius } from "@/lib/nebius";
+import { toNebiusTelemetryJson } from "@/lib/badge-helper";
+
+export async function POST(req: Request) {
+  const { prompt } = await req.json();
+  const result = await completeWithNebius(prompt);
+  return Response.json({
+    text: result.text,
+    telemetry: toNebiusTelemetryJson(result.telemetry),
+  });
+}
+```
+
+Render the runtime badge in your React component (`NebiusModelBadge.tsx` works with either `result.telemetry` or `data.telemetry` from JSON):
+
+```tsx
+import { NebiusModelBadge } from "@/components/NebiusModelBadge";
+
+<NebiusModelBadge telemetry={data.telemetry} />
+```
+
+Using the official OpenAI SDK instead:
 
 ```ts
 import OpenAI from "openai";
-import { completeWithNebius, getOpenAIClientOptions } from "./ts/nebius.ts";
+import { getOpenAIClientOptions } from "@/lib/nebius";
 
-// Option A: Drop directly into the official OpenAI SDK
 const client = new OpenAI(getOpenAIClientOptions());
-
-// Option B: Zero-dependency helper with built-in 12s timeout + latency telemetry
-const result = await completeWithNebius("Summarize these 3 release notes.");
-console.log(result.text, result.telemetry);
 ```
 
-Render the runtime badge in React (`ts/NebiusModelBadge.tsx`):
-
-```tsx
-import { NebiusModelBadge } from "./ts/NebiusModelBadge.tsx";
-
-<NebiusModelBadge telemetry={result.telemetry} />
-```
+Running standalone TypeScript scripts directly in Node 22.18.0+: `node --env-file=.env your-script.ts`.
 
 ### Python (`python/`)
 

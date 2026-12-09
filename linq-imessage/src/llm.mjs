@@ -7,9 +7,20 @@ const DEFAULT_SYSTEM_PROMPT = [
   "Never ask the user to download an app or create an account.",
 ].join(" ");
 
+const PLACEHOLDER_VALUES = new Set([
+  "your-nebius-api-key",
+  "your-active-nebius-model-id",
+  "your-openai-api-key",
+]);
+
+function cleanEnvValue(raw) {
+  const val = (raw || "").trim();
+  return PLACEHOLDER_VALUES.has(val) ? "" : val;
+}
+
 export function resolveLlmConfig(env = process.env) {
-  const nebiusKey = (env.NEBIUS_API_KEY || "").trim();
-  const openaiKey = (env.OPENAI_API_KEY || "").trim();
+  const nebiusKey = cleanEnvValue(env.NEBIUS_API_KEY);
+  const openaiKey = cleanEnvValue(env.OPENAI_API_KEY);
   const apiKey = nebiusKey || openaiKey;
   const usingNebius = Boolean(nebiusKey);
 
@@ -19,12 +30,11 @@ export function resolveLlmConfig(env = process.env) {
       : env.OPENAI_BASE_URL || "https://api.openai.com/v1"
   ).replace(/\/+$/, "");
 
-  const model = (
-    env.NEBIUS_MODEL_ID ||
-    env.NEBIUS_MODEL ||
-    env.OPENAI_MODEL ||
-    ""
-  ).trim();
+  const model =
+    cleanEnvValue(env.NEBIUS_MODEL_ID) ||
+    cleanEnvValue(env.NEBIUS_MODEL) ||
+    cleanEnvValue(env.OPENAI_MODEL) ||
+    "";
 
   return {
     apiKey,
