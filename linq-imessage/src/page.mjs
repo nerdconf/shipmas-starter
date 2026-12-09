@@ -14,7 +14,8 @@ export function renderCompanionPage({ env = process.env, turns = [] } = {}) {
     "Text one request. Get the job finished inside iMessage with zero downloads or sign-up."
   ).trim();
   const rawPhone = (env.NEXT_PUBLIC_LINQ_PHONE || "").trim();
-  const smsHref = `sms:${rawPhone}?&body=START`;
+  const smsPhone = rawPhone.replace(/[^\d+]/g, "");
+  const smsHref = `sms:${smsPhone}?&body=START`;
   const fetchHandle = (env.NEXT_PUBLIC_FETCH_HANDLE || "").trim().replace(/^@/, "");
   const msAppOrigin = (env.MS_APP_ORIGIN || "https://app.merryshipmas.com").replace(/\/+$/, "");
   const projectSlug = (env.MS_PROJECT_SLUG || "").trim();
@@ -210,6 +211,7 @@ export function renderCompanionPage({ env = process.env, turns = [] } = {}) {
         <input type="text" id="brain-input" placeholder="Try a request directly from desktop or Android..." maxlength="2000" required />
         <button class="btn-primary" type="submit">Run</button>
       </form>
+      <p class="note" id="brain-status" aria-live="polite"></p>
     </section>
 
     <section>
@@ -238,37 +240,55 @@ export function renderCompanionPage({ env = process.env, turns = [] } = {}) {
         .replaceAll('"', "&quot;");
     }
 
+    const localTurns = [];
+
+    function renderTurns(turns) {
+      const container = document.getElementById("turns");
+      const badge = document.getElementById("nebius-badge");
+      if (!turns || turns.length === 0) {
+        container.innerHTML = '<p class="empty">No turns yet. Tap Text on iMessage or run a live test below.</p>';
+        return;
+      }
+      const latest = turns[turns.length - 1];
+      if (badge && latest) {
+        const tps = latest.tokensPerSec ? " | " + latest.tokensPerSec + " tok/s" : "";
+        badge.textContent = "Model: " + latest.model + " | " + latest.latencyMs + " ms" + tps;
+      }
+      container.innerHTML = turns.slice().reverse().map((t) =>
+        '<article class="turn">' +
+          '<div class="turn-meta">' +
+            '<span>' + escapeClient(t.channel) + ' | ' + escapeClient(t.senderTag) + '</span>' +
+            '<span>' + escapeClient(t.model) + ' | ' + escapeClient(t.latencyMs) + ' ms</span>' +
+          '</div>' +
+          '<p class="msg-user"><strong>In:</strong> ' + escapeClient(t.userText) + '</p>' +
+          '<p class="msg-reply"><strong>Out:</strong> ' + escapeClient(t.replyText) + '</p>' +
+        '</article>'
+      ).join("");
+    }
+
+    function mergeTurns(serverTurns) {
+      const byId = new Map();
+      for (const t of [...(serverTurns || []), ...localTurns]) {
+        if (t && t.id) byId.set(t.id, t);
+      }
+      return Array.from(byId.values())
+        .sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")))
+        .slice(-5);
+    }
+
     async function refreshTurns() {
       try {
         const res = await fetch("/api/turns");
         if (!res.ok) return;
         const data = await res.json();
-        const turns = Array.isArray(data.turns) ? data.turns : [];
-        const container = document.getElementById("turns");
-        const badge = document.getElementById("nebius-badge");
-        if (turns.length === 0) {
-          container.innerHTML = '<p class="empty">No turns yet. Tap Text on iMessage or run a live test below.</p>';
-          return;
-        }
-        const latest = turns[turns.length - 1];
-        if (badge && latest) {
-          const tps = latest.tokensPerSec ? " | " + latest.tokensPerSec + " tok/s" : "";
-          badge.textContent = "Model: " + latest.model + " | " + latest.latencyMs + " ms" + tps;
-        }
-        container.innerHTML = turns.slice().reverse().map((t) =>
-          '<article class="turn">' +
-            '<div class="turn-meta">' +
-              '<span>' + escapeClient(t.channel) + ' | ' + escapeClient(t.senderTag) + '</span>' +
-              '<span>' + escapeClient(t.model) + ' | ' + escapeClient(t.latencyMs) + ' ms</span>' +
-            '</div>' +
-            '<p class="msg-user"><strong>In:</strong> ' + escapeClient(t.userText) + '</p>' +
-            '<p class="msg-reply"><strong>Out:</strong> ' + escapeClient(t.replyText) + '</p>' +
-          '</article>'
-        ).join("");
+        const serverTurns = Array.isArray(data.turns) ? data.turns : [];
+        const merged = mergeTurns(serverTurns);
+        if (merged.length > 0) renderTurns(merged);
       } catch {}
     }
 
     const form = document.getElementById("brain-form");
+    const statusEl = document.getElementById("brain-status");
     if (form) {
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -276,14 +296,28 @@ export function renderCompanionPage({ env = process.env, turns = [] } = {}) {
         const prompt = (input.value || "").trim();
         if (!prompt) return;
         input.disabled = true;
+        if (statusEl) statusEl.textContent = "Running...";
         try {
-          await fetch("/api/brain", {
+          const res = await fetch("/api/brain", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ text: prompt }),
           });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (statusEl) statusEl.textContent = "Request failed: " + (data.error || "HTTP " + res.status);
+            return;
+          }
+          if (data.turn) {
+            localTurns.push(data.turn);
+            if (localTurns.length > 5) localTurns.shift();
+            renderTurns(mergeTurns([]));
+          }
           input.value = "";
+          if (statusEl) statusEl.textContent = "";
           await refreshTurns();
+        } catch {
+          if (statusEl) statusEl.textContent = "Network error while contacting /api/brain.";
         } finally {
           input.disabled = false;
         }

@@ -1,6 +1,6 @@
 # Next 30 Days (`NEXT-30-DAYS.md`)
 
-Fill this in right after you submit (Day 7 Graduation). Most hackathon projects die on Sunday night. This file turns your 7-day sprint into a repeatable 30-day shipping loop.
+Fill this in right after you submit (Day-7 Graduation). Use `SHIP-LOG.md`, public peer feedback, and outside-user counts (never include private `sponsor_feedback` or raw PII). Most hackathon projects die on Monday morning. This file turns your 7-day sprint into a repeatable 30-day shipping loop.
 
 ## What We Learned This Week
 
@@ -24,10 +24,11 @@ Fill this in right after you submit (Day 7 Graduation). Most hackathon projects 
 
 ## Keep Running Your AI Machine
 
-Paste this into any coding agent (Claude Code, Cursor, Codex, Antigravity, GitHub Copilot) every Monday:
+Use `.agents/skills/weekly-growth-loop/SKILL.md` or paste this into any coding agent (Claude Code, Cursor, Codex, Antigravity, GitHub Copilot) every Monday:
 
-> Read `AGENTS.md`, `PLAN.md`, `SHIP-LOG.md`, and `NEXT-30-DAYS.md`. Propose the single highest-leverage improvement for this week's target metric, implement it cleanly with tests, and update `SHIP-LOG.md` once deployed.
+> Read `AGENTS.md`, `PLAN.md`, `SHIP-LOG.md`, and `NEXT-30-DAYS.md`. Propose the single highest-leverage improvement for this week's target metric, ask me before editing files, implement it cleanly with tests, and update `SHIP-LOG.md` once deployed.
 
-## Optional: Live Multi-Agent or Teammate Handoffs
+## Post-Event Cleanup & Optional Live Multi-Agent Handoffs
 
-Your codebase and Markdown AI Machine are 100% yours and work forever on any local agent with zero lock-in. If you want shared teammate handoffs and continuous multi-agent workflows after Merry Shipmas closes, you can plug this same repo into [Coreo](https://coreo.run).
+1. Once Merry Shipmas Wrapped opens on Dec 25, you can remove `merry-shipmas` from your local MCP config cleanly. Your codebase and Markdown AI Machine (`AGENTS.md`, `PLAN.md`, `SHIP-LOG.md`, `NEXT-30-DAYS.md`, `.agents/skills/`) stay 100% yours and work forever on any local agent with zero lock-in.
+2. If you want shared teammate handoffs and continuous multi-agent workflows after Merry Shipmas closes, you can optionally plug this exact repo into Coreo (`coreo.run`).

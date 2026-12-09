@@ -11,6 +11,7 @@ import time
 import unittest
 from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import agent
@@ -84,6 +85,7 @@ class _MockServer:
 
 class FetchAgentSmokeTests(unittest.TestCase):
     def setUp(self) -> None:
+        agent.reset_history()
         self.mock = _MockServer()
         self._orig_env = dict(os.environ)
         os.environ["NEBIUS_API_KEY"] = "test-nebius-key"
@@ -131,6 +133,57 @@ class FetchAgentSmokeTests(unittest.TestCase):
             self.mock.llm_calls[0]["body"]["model"],
             "meta-llama/Meta-Llama-3.1-8B-Instruct",
         )
+
+        # Follow-up turn from same sender should include prior context.
+        asyncio.run(
+            agent.handle_user_query(
+                "Make it 2 bullets",
+                sender=sender,
+                sla_seconds=5.0,
+                track_usage=False,
+            )
+        )
+        self.assertEqual(len(self.mock.llm_calls), 2)
+        second_messages = self.mock.llm_calls[1]["body"]["messages"]
+        self.assertGreaterEqual(len(second_messages), 4)
+        self.assertEqual(second_messages[1]["role"], "user")
+        self.assertEqual(second_messages[2]["role"], "assistant")
+
+    def test_openai_fallback_when_nebius_unset_or_placeholder(self) -> None:
+        os.environ["NEBIUS_API_KEY"] = "your-nebius-api-key"
+        os.environ["NEBIUS_MODEL_ID"] = "your-active-nebius-model-id"
+        os.environ["OPENAI_API_KEY"] = "test-openai-key"
+        os.environ["OPENAI_BASE_URL"] = f"{self.mock.base_url}/v1"
+        os.environ["OPENAI_MODEL"] = "gpt-4o-mini"
+        os.environ["AGENT_SLA_SECONDS"] = ""  # blank env must not crash
+
+        reply = asyncio.run(
+            agent.handle_user_query(
+                "Draft a 3-step checklist",
+                sender="agent1qopenaiuser",
+                track_usage=False,
+            )
+        )
+        self.assertIn("status: completed", reply)
+        self.assertIn("gpt-4o-mini", reply)
+        self.assertEqual(self.mock.llm_calls[0]["auth"], "Bearer test-openai-key")
+        self.assertEqual(self.mock.llm_calls[0]["body"]["model"], "gpt-4o-mini")
+
+    def test_session_control_frames_extract_empty_text_and_skip_telemetry(self) -> None:
+        frames = [
+            SimpleNamespace(type="start-session"),
+            SimpleNamespace(type="end-session"),
+            SimpleNamespace(type="text", text="   "),
+        ]
+        self.assertEqual(agent.extract_user_text(frames), "")
+        reply = asyncio.run(agent.handle_user_query("   ", sender="agent1qempty", track_usage=True))
+        self.assertEqual(reply, "")
+        self.assertEqual(self.mock.ingest_calls, [])
+
+    def test_placeholder_seed_detection(self) -> None:
+        self.assertTrue(agent.is_placeholder_seed(""))
+        self.assertTrue(agent.is_placeholder_seed("replace-with-a-unique-random-seed-phrase"))
+        self.assertFalse(agent.is_placeholder_seed("9f86d081884c7d659a2feaa0c55ad015"))
 
     def test_sla_timeout_guard_returns_fast_fallback(self) -> None:
         async def slow_worker(_prompt: str) -> dict:

@@ -3,8 +3,9 @@ import crypto from "node:crypto";
 import http from "node:http";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { handleFetchRequest } from "../api/index.mjs";
 import { handleRequest } from "../src/handler.mjs";
-import { sendLinqReply, verifyLinqSignature } from "../src/linq.mjs";
+import { extractInboundEvent, sendLinqReply, verifyLinqSignature } from "../src/linq.mjs";
 import { renderCompanionPage } from "../src/page.mjs";
 import { anonymizeSender, resetStore } from "../src/store.mjs";
 
@@ -131,8 +132,8 @@ test("serves the companion page and replies to signed Linq v3 events", async (t)
     assert.equal(completedPings, i, "response arrived before telemetry settled");
   }
   const duplicate = await post(appBase, webhookPath, firstBody, sign(firstBody, "inbound_1"));
-  assert.equal(duplicate.status, 409);
-  await duplicate.text();
+  assert.equal(duplicate.status, 200);
+  assert.deepEqual(await duplicate.json(), { ok: true, duplicate: true });
 
   for (const [i, override] of [
     { direction: "outbound" },
@@ -262,4 +263,71 @@ test("limits raw bytes and caps browser prompts across body sources", async (t) 
       assert.equal(res.statusCode, 413);
     }
   }
+});
+
+test("Vercel Web Standard fetch adapter preserves rewritten routes and raw webhook bytes", async () => {
+  const env = {
+    NEXT_PUBLIC_LINQ_PHONE: "+1 (415) 555-0199",
+    LINQ_WEBHOOK_SECRET: secret,
+    LINQ_API_KEY: "your-linq-api-key",
+    NEBIUS_API_KEY: "your-nebius-api-key",
+    NEBIUS_MODEL_ID: "your-active-nebius-model-id",
+  };
+  resetStore(env);
+
+  const homeRes = await handleFetchRequest(
+    new Request("https://example.vercel.app/api/index?__path=/"),
+    env
+  );
+  assert.equal(homeRes.status, 200);
+  const homeHtml = await homeRes.text();
+  assert.ok(homeHtml.includes("sms:+14155550199?&amp;body=START"));
+
+  const healthRes = await handleFetchRequest(
+    new Request("https://example.vercel.app/api/index?__path=/api/health"),
+    env
+  );
+  assert.equal(healthRes.status, 200);
+  const health = await healthRes.json();
+  assert.equal(health.modelConfigured, false);
+  assert.equal(health.linqConfigured, false);
+
+  const payload = JSON.stringify({
+    event_type: "message.received",
+    data: {
+      chat: { id: "chat_vercel_1" },
+      direction: "inbound",
+      sender_handle: { handle: sender, is_me: false },
+      text: "",
+      parts: [{ type: "text", value: "START from Vercel" }],
+    },
+  });
+  const signedHeaders = sign(payload, "vercel_delivery_1");
+  const webhookRes = await handleFetchRequest(
+    new Request("https://example.vercel.app/api/index?__path=/api/linq/webhook", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...signedHeaders },
+      body: payload,
+    }),
+    env
+  );
+  assert.equal(webhookRes.status, 200);
+  const webhookJson = await webhookRes.json();
+  assert.equal(webhookJson.ok, true);
+  assert.match(webhookJson.reply, /START from Vercel/);
+
+  // Verify extractInboundEvent handles empty text string alongside parts and link parts.
+  const extracted = extractInboundEvent({
+    event_type: "message.received",
+    data: {
+      text: "",
+      sender_handle: { handle: sender, is_me: false },
+      parts: [
+        { type: "text", value: "Check this:" },
+        { type: "link", value: "https://example.com" },
+      ],
+    },
+  });
+  assert.equal(extracted.isInbound, true);
+  assert.equal(extracted.text, "Check this:\nhttps://example.com");
 });

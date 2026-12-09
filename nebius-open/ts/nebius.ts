@@ -1,5 +1,11 @@
+// Server-only: call from a Next.js Route Handler, Server Action, or backend service.
+// Never import this file inside a "use client" component or expose NEBIUS_API_KEY in browser code.
 export const NEBIUS_DEFAULT_BASE_URL = "https://api.tokenfactory.nebius.com/v1";
 const DEFAULT_TIMEOUT_MS = 12000;
+const PLACEHOLDER_VALUES = new Set([
+  "your-nebius-api-key",
+  "your-active-nebius-model-id",
+]);
 
 export interface NebiusConfig {
   apiKey: string;
@@ -35,11 +41,13 @@ export interface NebiusCompletionOptions {
 export function getNebiusConfig(
   env: Record<string, string | undefined> = process.env
 ): NebiusConfig {
-  const apiKey = (env.NEBIUS_API_KEY || "").trim();
+  const rawKey = (env.NEBIUS_API_KEY || "").trim();
+  const apiKey = PLACEHOLDER_VALUES.has(rawKey) ? "" : rawKey;
   const baseURL = (env.NEBIUS_BASE_URL || NEBIUS_DEFAULT_BASE_URL)
     .trim()
     .replace(/\/+$/, "");
-  const model = (env.NEBIUS_MODEL_ID || env.NEBIUS_MODEL || "").trim();
+  const rawModel = (env.NEBIUS_MODEL_ID || env.NEBIUS_MODEL || "").trim();
+  const model = PLACEHOLDER_VALUES.has(rawModel) ? "" : rawModel;
 
   if (!apiKey) {
     throw new Error("Missing NEBIUS_API_KEY in environment.");

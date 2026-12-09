@@ -1,13 +1,13 @@
-import type { NebiusTelemetry } from "./nebius.ts";
-import { formatNebiusBadgeText } from "./badge-helper.ts";
+import { formatNebiusBadgeText, type NebiusTelemetryInput } from "./badge-helper";
 
 export interface NebiusModelBadgeProps {
-  telemetry: NebiusTelemetry | null | undefined;
+  telemetry: NebiusTelemetryInput | null | undefined;
   className?: string;
 }
 
 /**
  * Tiny drop-in React badge showing real Nebius Token Factory model + latency proof.
+ * Accepts either camelCase NebiusTelemetry or snake_case JSON from toNebiusTelemetryJson().
  */
 export function NebiusModelBadge({ telemetry, className }: NebiusModelBadgeProps) {
   if (!telemetry) {
