@@ -36,7 +36,9 @@ cp .env.example .env
 npm start
 ```
 
-Deploy to Vercel in 1 click: set the root directory to `linq-imessage` and add your `.env` values in Vercel Project Settings. `vercel.json` routes both the public companion page (`/`) and the webhook (`/api/linq/webhook`).
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnerdconf%2Fshipmas-starter&root-directory=linq-imessage&project-name=shipmas-linq-agent&env=LINQ_API_KEY,LINQ_WEBHOOK_SECRET,NEXT_PUBLIC_LINQ_PHONE,NEBIUS_API_KEY,NEBIUS_MODEL_ID,MS_PROJECT_SLUG,MS_PROJECT_ID,MS_INGEST_KEY&envDescription=Copy%20your%20Linq%20sandbox%2C%20Nebius%20Token%20Factory%2C%20and%20Merry%20Shipmas%20keys&envLink=https%3A%2F%2Fgithub.com%2Fnerdconf%2Fshipmas-starter%2Fblob%2Fmain%2Flinq-imessage%2F.env.example)
+
+Deploy to Vercel in 1 click (pre-configured with `root-directory=linq-imessage`). `vercel.json` routes both the public companion page (`/`) and the webhook (`/api/linq/webhook`). See [`linq-imessage/README.md`](./linq-imessage/README.md) for the optional First Dollar Stripe Payment Link + Apple Pay recipe.
 
 ### Error 2008
 
