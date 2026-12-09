@@ -2,6 +2,14 @@
 
 Zero-DynamoDB, zero-dependency Node 20+ starter for the **One Text Away** challenge. Runs locally with `npm start` or deploys to Vercel in 1 click.
 
+## Linq 3-stage build funnel (prototype -> real users -> scale)
+
+1. **Step 1 (Prototype and debug locally):** Start with the Linq CLI (`@linqapp/cli` + `linq-ai` plugin) to test your agent flow fast without burning Sandbox days or message quota.
+2. **Step 2 (Go live to outside users, Sun 13 -> Sun 20 Dec):** Open your 7-day Linq Sandbox on **Sunday 13 Dec** using the official Merry Shipmas signup link: [dashboard.linqapp.com/sandbox-signup](https://dashboard.linqapp.com/sandbox-signup/?utm_source=sales_team&utm_medium=Ray_Hasebroock). Activating on Sun 13 keeps your Sandbox number alive through submission on **Sun 20 Dec**.
+3. **Step 3 (Over 100 messages -> Production graduation):** Passing 100 live messages and ready to keep growing? Graduate to Linq Production (`$260/mo` with Natalie) and **keep your exact same phone number**.
+
+> **Sun 20 Dec submission requirement:** Record a **60-second video on a real iPhone** showing the live iMessage conversation end to end. This guarantees judges can verify your agent during **Dec 21 to Dec 23** judging even if your 7-day Sandbox expires after Sunday.
+
 ## What is already wired
 
 1. **Webhook handler (`POST /api/linq/webhook`):** Uses Vercel's Web Standard `fetch` entrypoint so raw request bytes stay intact for Standard Webhooks verification, ignores outbound echoes, caps LLM latency inside Linq's 10-second SLA, and replies through the Linq v3 API.
@@ -37,7 +45,7 @@ After your first deploy gives you `https://YOUR-APP.vercel.app`:
 1. Point your [Linq webhook subscription](https://docs.linqapp.com/channel/imessage/guides/webhooks/) to `https://YOUR-APP.vercel.app/api/linq/webhook`.
 2. Copy the subscription's `whsec_` signing secret into Vercel (`LINQ_WEBHOOK_SECRET`).
 3. Save `https://YOUR-APP.vercel.app` as your Live link in `app.merryshipmas.com/ms/build`, click **Connect your app**, copy `MS_PROJECT_SLUG`, `MS_PROJECT_ID`, and `MS_INGEST_KEY` into Vercel Project Settings -> Environment Variables, and redeploy.
-4. Text `START` from your phone to your Linq number and confirm the **Connected · live** status on `/ms/build`.
+4. Text `START` from your phone to your Linq number, confirm the **Connected · live** status on `/ms/build`, and record your **60-second real iPhone demo video** before submission closes.
 
 Operational notes:
 - The starter rejects timestamps outside five minutes and returns `200 { ok: true, duplicate: true }` on repeated delivery IDs within each process so Linq does not retry-loop.
@@ -84,4 +92,4 @@ export async function onCheckoutCompleted(session, unlockChat) {
 
 Once your `v1` is live, copy [`../ai-system/`](../ai-system/) (`AGENTS.md`, `PLAN.md`, `SHIP-LOG.md`, `NEXT-30-DAYS.md`, `.agents/skills/`) into your project root and connect the Merry Shipmas Builder MCP from `/ms/build` so your coding agent tracks versions and prepares your Day-7 `NEXT-30-DAYS.md` growth loop.
 
-Need help? Ask in `#help-linq` at [merryshipmas.com/chat](https://merryshipmas.com/chat).
+Need help? Ask in `#help-linq` at [merryshipmas.com/chat](https://merryshipmas.com/chat). Log reproducible Linq SDK or sandbox bugs via Builder MCP private `sponsor_feedback` (curated into 1 daily deduplicated digest for Linq, never published in `SHIP-LOG.md` or Wrapped).

@@ -40,7 +40,12 @@ npm start
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnerdconf%2Fshipmas-starter&root-directory=linq-imessage&project-name=shipmas-linq-agent&env=LINQ_API_KEY,NEXT_PUBLIC_LINQ_PHONE,NEBIUS_API_KEY,NEBIUS_MODEL_ID&envDescription=Copy%20your%20Linq%20sandbox%20and%20Nebius%20Token%20Factory%20keys%20(add%20LINQ_WEBHOOK_SECRET%20and%20MS_*%20keys%20right%20after%20deploy)&envLink=https%3A%2F%2Fgithub.com%2Fnerdconf%2Fshipmas-starter%2Fblob%2Fmain%2Flinq-imessage%2F.env.example)
 
-Deploy to Vercel in 1 click (pre-configured with `root-directory=linq-imessage` and Vercel's Web Standard `fetch` handler so raw webhook bytes stay intact). After your first deploy gives you a live URL, register `https://YOUR-APP.vercel.app/api/linq/webhook` in Linq, add `LINQ_WEBHOOK_SECRET` plus your `MS_*` keys from `/ms/build` -> **Connect your app**, and redeploy. See [`linq-imessage/README.md`](./linq-imessage/README.md) for the optional First Dollar Stripe Payment Link + Apple Pay recipe.
+Deploy to Vercel in 1 click (pre-configured with `root-directory=linq-imessage` and Vercel's Web Standard `fetch` handler so raw webhook bytes stay intact). Follow the 3-stage Linq funnel:
+1. Prototype and debug locally with `@linqapp/cli` + `linq-ai` plugin.
+2. Activate your 7-day Sandbox on **Sun 13 Dec** via the [official Merry Shipmas Linq Sandbox link](https://dashboard.linqapp.com/sandbox-signup/?utm_source=sales_team&utm_medium=Ray_Hasebroock) (stays live through **Sun 20 Dec**), point your webhook to `https://YOUR-APP.vercel.app/api/linq/webhook`, add `LINQ_WEBHOOK_SECRET` + `MS_*` keys from `/ms/build` -> **Connect your app**, and redeploy.
+3. Cross 100 messages? Graduate to Linq Production (`$260/mo` with Natalie) while keeping the exact same phone number.
+
+For submission on **Sun 20 Dec**, include a **60-second video recorded on a real iPhone** (covers Dec 21 to Dec 23 judging if the 7-day Sandbox expires). See [`linq-imessage/README.md`](./linq-imessage/README.md) for the optional First Dollar Stripe Payment Link + Apple Pay recipe.
 
 ### Error 2008
 
