@@ -68,4 +68,4 @@ python3 -m py_compile python/nebius_client.py python/test_smoke.py
 python3 python/test_smoke.py
 ```
 
-Need help? Ask in Slack `#nebius`.
+Need help? Ask in `#help-nebius` at [merryshipmas.com/chat](https://merryshipmas.com/chat).

@@ -9,8 +9,8 @@ See [Merry Shipmas](https://app.merryshipmas.com) for current event rules and da
 
 | Folder | What it gives you | Best for |
 | --- | --- | --- |
-| [`ai-system/`](./ai-system/) | Project plan, coding agent guidance, ship log, and Builder MCP setup | Every builder |
-| [`linq-imessage/`](./linq-imessage/) | Zero-DynamoDB Node 20+ / Vercel iMessage starter with webhook HMAC check, 1-tap `sms:` Error 2008 bypass, live last-5-turns web mirror, and telemetry | Linq (`Text me your agent`) |
+| [`ai-system/`](./ai-system/) | Open-standard AI Machine (`AGENTS.md`, `PLAN.md`, `SHIP-LOG.md`, `NEXT-30-DAYS.md`, `.agents/skills/`) and Builder MCP setup | Every builder |
+| [`linq-imessage/`](./linq-imessage/) | Zero-DynamoDB Node 20+ / Vercel iMessage starter with Standard Webhooks verification, 1-tap `sms:` Error 2008 bypass, live last-5-turns web mirror, and telemetry | Linq (`One Text Away`) |
 | [`fetch-agent/`](./fetch-agent/) | Python uAgents / Agentverse starter with a reply timeout, structured responses, registration helper, and telemetry | Fetch.ai (`Get your agent hired`) |
 | [`nebius-open/`](./nebius-open/) | TypeScript + Python OpenAI-SDK drop-in adapter for Nebius Token Factory (`NEBIUS_MODEL_ID` from env) + runtime model/latency badge | Nebius (`Run it on open models`) |
 
@@ -22,7 +22,7 @@ cd shipmas-starter
 cp .env.example .env
 ```
 
-Need help? Ask in Slack: `#help`, `#linq`, `#fetchai`, `#nebius`, or `#shelled-ai`.
+Need help? Join the official event chat at [merryshipmas.com/chat](https://merryshipmas.com/chat): `#help`, `#help-linq`, `#help-fetch`, `#help-nebius`, or `#help-shelled`.
 
 ---
 
@@ -87,11 +87,33 @@ See [`nebius-open/README.md`](./nebius-open/README.md) for TypeScript and Python
 
 Every project separates outside users from peer testers automatically:
 
-1. **Web apps and companion pages:** include `<script defer src="https://app.merryshipmas.com/u.js" data-project="YOUR_PROJECT_SLUG"></script>`.
-   The Linq starter adds this script once you set `MS_PROJECT_SLUG`.
-2. **Linq and Fetch agents:** send a server ping when a user interacts:
-   - Endpoint: `POST https://app.merryshipmas.com/api/v1/public/users`
-   - Header: `X-MS-Ingest-Key: <MS_INGEST_KEY>`
-   - Body example: `{"project_id": "<MS_PROJECT_ID>", "channel": "linq", "hashed_person_id": "<u_ followed by 24 hex characters>"}`. Use `fetch` for Fetch agents.
-   - Compute HMAC-SHA256 over `${project_id}:${channel}:${sender}` with `MS_INGEST_KEY`. Take the first 24 lowercase hex characters and add the `u_` prefix.
-   - Keep the raw sender on the builder's server. Never include it in the telemetry body.
+1. **Web apps and companion pages (1 line):** copy your snippet from your Build tab (`/ms/build`) and paste it before `</body>`:
+   ```html
+   <script defer src="https://app.merryshipmas.com/u.js" data-project="your-project-slug"></script>
+   ```
+   The Linq starter adds this script automatically once you set `MS_PROJECT_SLUG`.
+
+2. **Linq iMessage agents (5-line Node.js snippet, client-side HMAC):**
+   ```js
+   import { createHmac } from "node:crypto";
+   const digest = createHmac("sha256", process.env.MS_INGEST_KEY)
+     .update(`${process.env.MS_PROJECT_ID}:linq:${sender}`).digest("hex");
+   await fetch("https://app.merryshipmas.com/api/v1/public/users", {
+     method: "POST",
+     headers: { "Content-Type": "application/json", "X-MS-Ingest-Key": process.env.MS_INGEST_KEY },
+     body: JSON.stringify({ project_id: process.env.MS_PROJECT_ID, channel: "linq", hashed_person_id: `u_${digest.slice(0, 24)}` }),
+   });
+   ```
+
+3. **Fetch.ai ASI:One agents (5-line Python snippet, client-side HMAC):**
+   ```python
+   import hmac, json, os, urllib.request
+   key, pid = os.environ["MS_INGEST_KEY"], os.environ["MS_PROJECT_ID"]
+   h = "u_" + hmac.digest(key.encode(), f"{pid}:fetch:{sender}".encode(), "sha256").hex()[:24]
+   req = urllib.request.Request("https://app.merryshipmas.com/api/v1/public/users", method="POST",
+     data=json.dumps({"project_id": pid, "channel": "fetch", "hashed_person_id": h}).encode(),
+     headers={"Content-Type": "application/json", "X-MS-Ingest-Key": key})
+   urllib.request.urlopen(req, timeout=3)
+   ```
+
+Keep raw phone numbers and wallet/agent addresses on your server. Never send raw sender IDs in the telemetry body.

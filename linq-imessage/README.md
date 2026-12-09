@@ -1,6 +1,6 @@
 # Linq iMessage Starter (`linq-imessage/`)
 
-Zero-DynamoDB, zero-dependency Node 20+ starter for the **Text me your agent** challenge. Runs locally with `npm start` or deploys to Vercel in 1 click.
+Zero-DynamoDB, zero-dependency Node 20+ starter for the **One Text Away** challenge. Runs locally with `npm start` or deploys to Vercel in 1 click.
 
 ## What is already wired
 
@@ -39,3 +39,5 @@ npm test
 The starter rejects timestamps outside five minutes and recent duplicate IDs within each process.
 For deduplication across Vercel instances or restarts, use a shared store.
 Linq allows 10 seconds for the webhook to respond. Use a queue if your workflow needs longer.
+
+Need help? Ask in `#help-linq` at [merryshipmas.com/chat](https://merryshipmas.com/chat).
