@@ -12,9 +12,10 @@ See [Merry Shipmas](https://app.merryshipmas.com) for live event rules, prizes, 
 | Folder | What it gives you | Best for |
 | --- | --- | --- |
 | [`ai-system/`](./ai-system/) | Open-standard AI Machine (`AGENTS.md`, `PLAN.md`, `SHIP-LOG.md`, `NEXT-30-DAYS.md`, `.agents/skills/`) and Builder MCP setup | Every builder (Open build, Linq, Fetch.ai) |
-| [`linq-imessage/`](./linq-imessage/) | Zero-DynamoDB Node 20+ / Vercel iMessage starter with Web Standard raw-body webhook verification, 1-tap `sms:` Error 2008 bypass, live last-5-turns web mirror, and telemetry | Linq (`One Text Away`) |
 | [`fetch-agent/`](./fetch-agent/) | Python uAgents / Agentverse starter with 15s reply SLA, multi-turn memory, Nebius + OpenAI fallback, registration helper, and telemetry | Fetch.ai (`Get your agent hired`) |
 | [`nebius-open/`](./nebius-open/) | TypeScript / Next.js + Python OpenAI-SDK drop-in adapter for Nebius Token Factory (`NEBIUS_MODEL_ID` from env) + runtime model/latency badge | Nebius (`Run it on open models`) |
+
+> **Building for Linq (`One Text Away`)?** Use Linq's official docs and tools directly (no separate starter folder needed): see [Linq Official Docs & 3-Stage Path](#linq-official-docs--3-stage-path) below.
 
 ## 1-minute setup
 
@@ -28,34 +29,21 @@ Need help? Join the official event chat at [merryshipmas.com/chat](https://merry
 
 ---
 
-## Linq iMessage Agent
+## Linq Official Docs & 3-Stage Path
 
-Run locally with zero dependencies (Node 20+):
+For **One Text Away**, build straight from Linq's official documentation and developer stack:
 
-```bash
-cd linq-imessage
-cp .env.example .env
-npm start
-```
+- **Official iMessage docs for your coding agent (`llms.txt`):** [docs.linqapp.com/channel/imessage/llms.txt](https://docs.linqapp.com/channel/imessage/llms.txt)
+- **Official AI Agent plugin (`linq-ai`):** [github.com/linq-team/linq-ai](https://github.com/linq-team/linq-ai)
+- **Official CLI (`@linqapp/cli`):** [npmjs.com/package/@linqapp/cli](https://www.npmjs.com/package/@linqapp/cli) (`npx @linqapp/cli`)
+- **Official Merry Shipmas Sandbox signup:** [dashboard.linqapp.com/sandbox-signup](https://dashboard.linqapp.com/sandbox-signup/?utm_source=sales_team&utm_medium=Ray_Hasebroock)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnerdconf%2Fshipmas-starter&root-directory=linq-imessage&project-name=shipmas-linq-agent&env=LINQ_API_KEY,NEXT_PUBLIC_LINQ_PHONE,NEBIUS_API_KEY,NEBIUS_MODEL_ID&envDescription=Copy%20your%20Linq%20sandbox%20and%20Nebius%20Token%20Factory%20keys%20(add%20LINQ_WEBHOOK_SECRET%20and%20MS_*%20keys%20right%20after%20deploy)&envLink=https%3A%2F%2Fgithub.com%2Fnerdconf%2Fshipmas-starter%2Fblob%2Fmain%2Flinq-imessage%2F.env.example)
+Follow the 3-stage Linq path:
+1. **Prototype and debug locally** with `@linqapp/cli`, the official `linq-ai` plugin, and `llms.txt` (does not spend your 100 sandbox messages).
+2. **Go live to outside users** on **Sun 13 Dec** via the official Merry Shipmas Sandbox link above (stays live through **Sun 20 Dec**). Include a one-tap `sms:+1...?&body=START` button on your companion page so testers text first (avoids Error 2008) and wire hashed user telemetry from `/ms/build` -> **Connect your app**.
+3. **Past 100 messages:** graduate to a paid Linq plan that keeps your exact same phone number.
 
-Deploy to Vercel in 1 click (pre-configured with `root-directory=linq-imessage` and Vercel's Web Standard `fetch` handler so raw webhook bytes stay intact). Follow the 3-stage Linq funnel:
-1. Prototype and debug locally with `@linqapp/cli` + `linq-ai` plugin.
-2. Activate your 7-day Sandbox on **Sun 13 Dec** via the [official Merry Shipmas Linq Sandbox link](https://dashboard.linqapp.com/sandbox-signup/?utm_source=sales_team&utm_medium=Ray_Hasebroock) (stays live through **Sun 20 Dec**), point your webhook to `https://YOUR-APP.vercel.app/api/linq/webhook`, add `LINQ_WEBHOOK_SECRET` + `MS_*` keys from `/ms/build` -> **Connect your app**, and redeploy.
-3. Cross 100 messages? Graduate to a paid Linq plan that keeps your exact same phone number.
-
-For submission on **Sun 20 Dec**, include a **60-second video recorded on a real iPhone** (covers Dec 21 to Dec 23 judging if the 7-day Sandbox expires). See [`linq-imessage/README.md`](./linq-imessage/README.md) for the optional First Dollar Stripe Payment Link + Apple Pay recipe.
-
-### Error 2008
-
-Linq sandbox numbers require the user to text first before your agent can message them (otherwise outbound sends fail with Error 2008).
-
-`linq-imessage` solves this automatically:
-1. Your public companion URL (`/`) renders a one-tap `sms:+1...?&body=START` button so any tester or judge starts the thread in one tap.
-2. Every completed turn is scrubbed of phone numbers and emails and appended to a 5-turn ring buffer served at `/api/turns`, so desktop and Android judges can verify live replies in the browser.
-
-See [`linq-imessage/README.md`](./linq-imessage/README.md) for full setup and smoke tests.
+For submission on **Sun 20 Dec**, include a **60-second video recorded on a real iPhone** showing the live iMessage conversation (covers Dec 21 to Dec 23 judging if the 7-day Sandbox expires). Help: `#help-linq` at [merryshipmas.com/chat](https://merryshipmas.com/chat).
 
 ---
 
@@ -86,7 +74,7 @@ See [`fetch-agent/README.md`](./fetch-agent/README.md) for the Agent Inspector +
 
 ## Nebius Token Factory
 
-Both `linq-imessage/` and `fetch-agent/` use Nebius Token Factory as their default OpenAI-compatible inference backend, or you can copy `nebius-open/ts/` (`nebius.ts`, `badge-helper.ts`, `NebiusModelBadge.tsx`) or `nebius-open/python/` directly into any existing Next.js, React, or Python app.
+`fetch-agent/` uses Nebius Token Factory as its default OpenAI-compatible inference backend, or you can copy `nebius-open/ts/` (`nebius.ts`, `badge-helper.ts`, `NebiusModelBadge.tsx`) or `nebius-open/python/` directly into any existing Next.js, React, Linq, or Python app.
 
 1. Set `NEBIUS_API_KEY` and `NEBIUS_MODEL_ID` in `.env` using an active model ID from the live Nebius Token Factory catalog. Do not hardcode retired model names.
 2. Keep `nebius.ts` server-side (Route Handler / Server Action) and render `<NebiusModelBadge />` (React) or the JSON telemetry helper in your UI so judges see live model ID and latency in milliseconds.
@@ -103,7 +91,7 @@ Every project separates outside users from peer testers automatically. Save your
    ```html
    <script defer src="https://app.merryshipmas.com/u.js" data-project="your-project-slug"></script>
    ```
-   `/u.js` checks `Origin` against the live URL saved on `/ms/build` (verify in an incognito window on your deployed URL, not localhost or preview iframes). The Linq starter adds this script automatically once you set `MS_PROJECT_SLUG`.
+   `/u.js` checks `Origin` against the live URL saved on `/ms/build` (verify in an incognito window on your deployed URL, not localhost or preview iframes).
 
 2. **Linq iMessage agents (Node.js 20+, server-side HMAC):**
    ```js
@@ -134,4 +122,4 @@ Keep raw phone numbers and wallet/agent addresses on your server. Never send raw
 
 ## Open Public Leaderboard API
 
-Build dashboards, bots, or alerts on top of live Merry Shipmas traction (`GET https://app.merryshipmas.com/api/v1/public/leaderboard`, CORS `*`, 15s cache, zero PII, live from Thu 10 Dec). See [`ai-system/README.md`](./ai-system/README.md) for the exact JSON shape.
+Build dashboards, bots, or alerts on top of live Merry Shipmas traction (`GET https://app.merryshipmas.com/api/v1/public/leaderboard`, CORS `*`, 15s cache, zero PII). See [`ai-system/README.md`](./ai-system/README.md) for the exact JSON shape.
